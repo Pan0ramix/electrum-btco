@@ -11,7 +11,16 @@ Based on Electrum 4.8.4. Not released: do not use it with real funds yet.
 - Off: Lightning, swaps, fiat prices, hardware wallets and 2FA.
 - BIP44 coin type 0, the same derivation as Bitcoin. Do not reuse a Bitcoin seed.
 
-Test: `pytest tests/test_btco.py tests/test_blockchain.py tests/test_interface.py`.
+- Post-quantum upgrade (P2MR, see https://github.com/Pan0ramix/bitcoinoil/blob/btco/pq-fork/doc/post-quantum.md):
+  Electrum can pay to `btco1z…` addresses (`tbtco1z…`, `rbtco1z…`) but cannot hold or spend
+  post-quantum coins. Create a P2MR address in BitcoinOil Core (Qt) and move everything to it with
+  Tools > Move all coins to a post-quantum address (or `payto btco1z… !`), which sends with no change.
+  The stage heights are `PQ_HEIGHT`, `PQ_PHASE_A_HEIGHT` and `PQ_EC_OFF_HEIGHT` in
+  `electrum/constants.py`, not set yet. With the server's height, Electrum refuses payments to P2MR
+  before activation and below 6,198 sat, refuses classical outputs and change from Phase A, and from
+  the switch-off reports classical coins as frozen.
+
+Test: `pytest tests/test_btco.py tests/test_pq.py tests/test_blockchain.py tests/test_interface.py`.
 Many other upstream tests fail because they contain Bitcoin addresses, keys and amounts.
 
 The upstream README follows. Its downloads, links and donation addresses belong to Bitcoin Electrum, not to this project.

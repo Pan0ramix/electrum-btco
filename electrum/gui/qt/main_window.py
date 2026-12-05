@@ -28,6 +28,7 @@ import threading
 import os
 import json
 import weakref
+import html
 import csv
 from decimal import Decimal
 import base64
@@ -49,7 +50,7 @@ import electrum_ecc as ecc
 
 import electrum
 from electrum.gui import messages
-from electrum import (keystore, constants, util, bitcoin, commands,
+from electrum import (keystore, constants, util, bitcoin, commands, pq,
                       lnutil)
 from electrum.bitcoin import COIN, is_address, DummyAddress
 from electrum.plugin import run_hook
@@ -241,6 +242,13 @@ class ElectrumWindow(QMainWindow, MessageBoxMixin, Logger, QtEventListener):
         central_widget = QScrollArea()
         vbox = QVBoxLayout(central_widget)
         vbox.setContentsMargins(0, 0, 0, 0)
+        # BitcoinOil post-quantum upgrade notice, updated with the status bar
+        self.pq_banner = QLabel()
+        self.pq_banner.setWordWrap(True)
+        self.pq_banner.setContentsMargins(6, 3, 6, 3)
+        self.pq_banner.setTextFormat(Qt.TextFormat.RichText)
+        self.pq_banner.linkActivated.connect(self.on_pq_banner_link)
+        vbox.addWidget(self.pq_banner)
         vbox.addWidget(tabs)
         vbox.addWidget(coincontrol_sb)
 
@@ -823,6 +831,7 @@ class ElectrumWindow(QMainWindow, MessageBoxMixin, Logger, QtEventListener):
         self.tools_menu.addSeparator()
         self.tools_menu.addAction(_("&Sign/verify message"), self.sign_verify_message)
         self.tools_menu.addAction(_("&Encrypt/decrypt message"), self.encrypt_message)
+        self.tools_menu.addAction(_("Move all coins to a post-&quantum address"), self.pq_migrate_dialog)
         self.tools_menu.addSeparator()
 
         raw_transaction_menu = self.tools_menu.addMenu(_("&Load transaction"))
@@ -1025,9 +1034,56 @@ class ElectrumWindow(QMainWindow, MessageBoxMixin, Logger, QtEventListener):
         btc_e.textChanged.connect(partial(edit_changed, btc_e))
         fiat_e.is_last_edited = False
 
+    def update_pq_banner(self):
+        tip = self.wallet.get_pq_tip_height()
+        stage = pq.get_stage(tip)
+        text = html.escape(pq.status_text(tip))
+        links = ['<a href="migrate">{}</a>'.format(_('Move coins')), '<a href="{}">{}</a>'.format(pq.DOC_URL, _('Details'))]
+        if stage == pq.PQStage.EC_OFF:
+            links = links[1:]
+        self.pq_banner.setText(text + ' ' + ' · '.join(links))
+        if stage >= pq.PQStage.PHASE_A:
+            self.pq_banner.setStyleSheet(ColorScheme.RED.as_stylesheet())
+        else:
+            self.pq_banner.setStyleSheet('')
+
+    def on_pq_banner_link(self, link: str):
+        if link == 'migrate':
+            self.pq_migrate_dialog()
+        else:
+            webopen(link)
+
+    def pq_migrate_dialog(self):
+        """Send every spendable coin to one P2MR address, with no change output."""
+        tip = self.wallet.get_pq_tip_height()
+        d = WindowModalDialog(self, _('Move all coins to a post-quantum address'))
+        vbox = QVBoxLayout(d)
+        vbox.addWidget(WWLabel(pq.status_text(tip)))
+        vbox.addWidget(WWLabel(pq.migration_warning() + ' ' + _(
+            'This sends every spendable coin of this wallet to that address in one transaction, '
+            'with no change. Coins you froze in Electrum are left out.')))
+        link = QLabel('<a href="{0}">{0}</a>'.format(pq.DOC_URL))
+        link.setOpenExternalLinks(True)
+        vbox.addWidget(link)
+        vbox.addWidget(QLabel(_('Post-quantum address (btco1z…)') + ':'))
+        addr_e = QLineEdit()
+        vbox.addWidget(addr_e)
+        vbox.addLayout(Buttons(CancelButton(d), OkButton(d)))
+        if not d.exec():
+            return
+        addr = addr_e.text().strip()
+        if not pq.is_p2mr_address(addr):
+            self.show_error(_('This is not a post-quantum (btco1z…) address.'))
+            return
+        outputs = [PartialTxOutput.from_address_and_value(addr, '!')]
+        self.show_send_tab()
+        self.send_tab.pay_onchain_dialog(
+            outputs, get_coins=lambda **kwargs: self.wallet.get_spendable_coins(None, **kwargs))
+
     def update_status(self):
         if not self.wallet:
             return
+        self.update_pq_banner()
 
         network_text = ""
         balance_text = ""

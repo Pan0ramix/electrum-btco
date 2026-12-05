@@ -40,6 +40,7 @@ from electrum.plugin import run_hook
 from electrum.transaction import PartialTransaction, PartialTxOutput, Transaction
 from electrum.wallet import InternalAddressCorruption
 from electrum.bitcoin import DummyAddress
+from electrum.pq import PQStageError
 from electrum.fee_policy import FeePolicy, FixedFeePolicy, FeeMethod
 from electrum.logging import Logger
 from electrum.submarine_swaps import NostrTransport, SwapServerError
@@ -102,6 +103,7 @@ class TxEditor(WindowModalDialog, SubmarineSwapMixin, Logger):
         self.feerounding_sats = 0
         self.not_enough_funds = False
         self.no_dynfee_estimates = False
+        self.pq_error = ''  # post-quantum stage rule broken
         self.needs_update = False
         self.context = context
         self.is_preview = False
@@ -640,8 +642,10 @@ class TxEditor(WindowModalDialog, SubmarineSwapMixin, Logger):
                     for_amount=self.output_value,
                     hint=_('Can be unfrozen in the Addresses or in the Coins tab')
                 )
+        if self.pq_error:
+            self.error = self.pq_error
         if not self.tx:
-            if self.not_enough_funds:
+            if self.not_enough_funds or self.pq_error:
                 self.io_widget.update(None)
             self.set_feerounding_visibility(False)
             self.messages = [_('Preparing transaction...')]
@@ -1051,6 +1055,11 @@ class ConfirmTxDialog(TxEditor):
             self.tx = self.make_tx(fee_policy, confirmed_only=confirmed_only, base_tx=base_tx)
             self.not_enough_funds = False
             self.no_dynfee_estimates = False
+            self.pq_error = ''
+        except PQStageError as e:
+            self.pq_error = str(e)
+            self.tx = None
+            return
         except NotEnoughFunds:
             self.not_enough_funds = True
             self.tx = None

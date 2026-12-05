@@ -81,6 +81,11 @@ class AbstractNet:
     BIP44_COIN_TYPE: int
     LN_REALM_BYTE: int
     LIGHTNING_SUPPORTED: bool = False  # BitcoinOil has no Lightning network
+    # Post-quantum upgrade (see electrum/pq.py). Heights of the first block of each stage,
+    # None while the node release has not set them.
+    PQ_HEIGHT: Optional[int] = None           # P2MR active
+    PQ_PHASE_A_HEIGHT: Optional[int] = None   # PQ_HEIGHT + 2016: every new output must be P2MR
+    PQ_EC_OFF_HEIGHT: Optional[int] = None    # PQ_HEIGHT + 6720: classical coins are frozen
     DEFAULT_PORTS: Mapping[str, str]
     LN_DNS_SEEDS: Sequence[str]
     XPRV_HEADERS: Mapping[str, int]

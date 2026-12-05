@@ -346,6 +346,7 @@ DUST_LIMIT_P2SH = 540
 DUST_LIMIT_UNKNOWN_SEGWIT = 354
 DUST_LIMIT_P2WSH = 330
 DUST_LIMIT_P2WPKH = 294
+DUST_LIMIT_P2MR = 6198  # BitcoinOil post-quantum output: its spend carries a 7,856-byte signature
 
 
 def dust_threshold(network: 'Network' = None) -> int:

@@ -49,6 +49,7 @@ from aiorpcx import ignore_after, run_in_thread
 
 from . import util, keystore, transaction, bitcoin, coinchooser, bip32, descriptor
 from . import constants
+from . import pq
 from . import crandom
 from . import crypto
 from .i18n import _
@@ -2240,8 +2241,14 @@ class Abstract_Wallet(ABC, Logger, EventListener):
             tx.version = tx_version
         tx.rbf_merge_txid = rbf_merge_txid
         tx.add_info_from_wallet(self)
+        pq.check_transaction(tx, tip_height=self.get_pq_tip_height())
         run_hook('make_unsigned_transaction', self, tx)
         return tx
+
+    def get_pq_tip_height(self) -> int:
+        """Tip used for the post-quantum stage: the server's, else our verified headers."""
+        height = self.network.get_server_height() if self.network else 0
+        return height or self.adb.get_local_height()
 
     def is_frozen_address(self, addr: str) -> bool:
         return addr in self._frozen_addresses

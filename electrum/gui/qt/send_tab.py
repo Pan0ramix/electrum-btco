@@ -13,6 +13,7 @@ from PyQt6.QtWidgets import (QLabel, QVBoxLayout, QGridLayout, QHBoxLayout,
 from electrum.i18n import _
 from electrum.logging import Logger
 from electrum.bitcoin import DummyAddress
+from electrum import pq
 from electrum.plugin import run_hook
 from electrum.util import (
     NotEnoughFunds, NoDynamicFeeEstimates, parse_max_spend, UserCancelled, ChoiceItem,
@@ -268,6 +269,10 @@ class SendTab(QWidget, MessageBoxMixin, Logger):
             text = self.wallet.get_text_not_enough_funds_mentioning_frozen(for_amount='!')
             self.show_error(text)
             return
+        except pq.PQStageError as e:
+            self.max_button.setChecked(False)
+            self.show_error(str(e))
+            return
 
         self.max_button.setChecked(True)
         amount = tx.output_value()
@@ -300,6 +305,11 @@ class SendTab(QWidget, MessageBoxMixin, Logger):
     ) -> None:
         # trustedcoin requires this
         if run_hook('abort_send', self):
+            return
+        try:  # BitcoinOil post-quantum stage rules; change is checked when the tx is built
+            pq.check_outputs(outputs, tip_height=self.wallet.get_pq_tip_height())
+        except pq.PQStageError as e:
+            self.show_error(str(e))
             return
 
         is_sweep = bool(external_keypairs)
