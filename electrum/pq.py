@@ -9,7 +9,7 @@
 #                      and nodes do not relay payments to one.
 #   PQ_PHASE_A_HEIGHT  every new output must be P2MR, change included.
 #   PQ_EC_OFF_HEIGHT   secp256k1 signatures are invalid: classical coins are frozen.
-# See https://github.com/Pan0ramix/bitcoinoil/blob/btco/pq-fork/doc/post-quantum.md
+# See https://github.com/escapeneo/bitcoinoil/blob/main/doc/post-quantum.md
 
 import enum
 from typing import Iterable, Optional, Tuple, TYPE_CHECKING
@@ -23,11 +23,11 @@ if TYPE_CHECKING:
     from .transaction import PartialTxOutput, PartialTransaction
 
 
-DOC_URL = "https://github.com/Pan0ramix/bitcoinoil/blob/btco/pq-fork/doc/post-quantum.md"
+DOC_URL = "https://github.com/escapeneo/bitcoinoil/blob/main/doc/post-quantum.md"
 P2MR_WITVER = 2
 SLHDSA_SIG_SIZE = 7856
 PHASE_A_DELAY = 2016
-EC_OFF_DELAY = 6720
+EC_OFF_DELAY = 13440
 
 
 class PQStage(enum.IntEnum):

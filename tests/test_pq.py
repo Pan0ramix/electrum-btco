@@ -62,7 +62,7 @@ class TestP2MRAddress(ElectrumTestCase):
 class PQHeightsMixin:
     H = 1000
 
-    def set_heights(self, h=H, a=H + 2016, b=H + 6720):
+    def set_heights(self, h=H, a=H + 2016, b=H + 13440):
         net = constants.net
         old = (net.PQ_HEIGHT, net.PQ_PHASE_A_HEIGHT, net.PQ_EC_OFF_HEIGHT)
         net.PQ_HEIGHT, net.PQ_PHASE_A_HEIGHT, net.PQ_EC_OFF_HEIGHT = h, a, b
@@ -81,8 +81,16 @@ class TestPQStage(PQHeightsMixin, ElectrumTestCase):
         o.is_change = is_change
         return o
 
+    def test_mainnet_heights(self):
+        self.assertEqual((165000, 167016, 178440),
+                         (constants.BitcoinMainnet.PQ_HEIGHT, constants.BitcoinMainnet.PQ_PHASE_A_HEIGHT,
+                          constants.BitcoinMainnet.PQ_EC_OFF_HEIGHT))
+        self.assertEqual((180, 190, 295),
+                         (constants.BitcoinTestnet.PQ_HEIGHT, constants.BitcoinTestnet.PQ_PHASE_A_HEIGHT,
+                          constants.BitcoinTestnet.PQ_EC_OFF_HEIGHT))
+
     def test_unscheduled(self):
-        self.assertIsNone(constants.BitcoinMainnet.PQ_HEIGHT)
+        self.set_heights(None, None, None)
         self.assertEqual(pq.PQStage.UNSCHEDULED, pq.get_stage(10**6))
         pq.check_outputs([self.classical(10**6, is_change=True)], tip_height=10**6)
         with self.assertRaisesRegex(pq.PQStageError, "No activation height"):
@@ -96,10 +104,10 @@ class TestPQStage(PQHeightsMixin, ElectrumTestCase):
         self.assertEqual(pq.PQStage.ACTIVE, pq.get_stage(H - 1))
         self.assertEqual(pq.PQStage.ACTIVE, pq.get_stage(H + 2014))
         self.assertEqual(pq.PQStage.PHASE_A, pq.get_stage(H + 2015))
-        self.assertEqual(pq.PQStage.EC_OFF, pq.get_stage(H + 6719))
+        self.assertEqual(pq.PQStage.EC_OFF, pq.get_stage(H + 13439))
         # default delays when only PQ_HEIGHT is set
         self.set_heights(H, None, None)
-        self.assertEqual((H, H + 2016, H + 6720), pq.stage_heights())
+        self.assertEqual((H, H + 2016, H + 13440), pq.stage_heights())
 
     def test_rules(self):
         self.set_heights()
@@ -120,8 +128,8 @@ class TestPQStage(PQHeightsMixin, ElectrumTestCase):
             pq.check_outputs([self.classical(10**6)], tip_height=a)
         # EC off
         with self.assertRaisesRegex(pq.PQStageError, "frozen"):
-            pq.check_outputs([self.p2mr(10**6)], tip_height=H + 6719)
-        self.assertIn("frozen", pq.status_text(H + 6719))
+            pq.check_outputs([self.p2mr(10**6)], tip_height=H + 13439)
+        self.assertIn("frozen", pq.status_text(H + 13439))
 
 
 class TestPQWallet(PQHeightsMixin, ElectrumTestCase):
@@ -160,4 +168,4 @@ class TestPQWallet(PQHeightsMixin, ElectrumTestCase):
             self.assertEqual(P2MR_SPK, tx.outputs()[0].scriptpubkey)
             self.assertEqual(10**6 - 5000, tx.outputs()[0].value)
         with self.assertRaisesRegex(pq.PQStageError, "frozen"):
-            self.make_tx('!', self.H + 6719)
+            self.make_tx('!', self.H + 13439)

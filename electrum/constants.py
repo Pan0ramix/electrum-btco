@@ -85,7 +85,7 @@ class AbstractNet:
     # None while the node release has not set them.
     PQ_HEIGHT: Optional[int] = None           # P2MR active
     PQ_PHASE_A_HEIGHT: Optional[int] = None   # PQ_HEIGHT + 2016: every new output must be P2MR
-    PQ_EC_OFF_HEIGHT: Optional[int] = None    # PQ_HEIGHT + 6720: classical coins are frozen
+    PQ_EC_OFF_HEIGHT: Optional[int] = None    # PQ_HEIGHT + 13440: classical coins are frozen
     DEFAULT_PORTS: Mapping[str, str]
     LN_DNS_SEEDS: Sequence[str]
     XPRV_HEADERS: Mapping[str, int]
@@ -157,6 +157,9 @@ class AbstractNet:
 class BitcoinMainnet(AbstractNet):
 
     NET_NAME = "mainnet"
+    PQ_HEIGHT = 165000
+    PQ_PHASE_A_HEIGHT = 167016
+    PQ_EC_OFF_HEIGHT = 178440
     TESTNET = False
     WIF_PREFIX = 153
     ADDRTYPE_P2PKH = 26
@@ -208,6 +211,9 @@ class BitcoinMainnet(AbstractNet):
 class BitcoinTestnet(AbstractNet):
 
     NET_NAME = "testnet"
+    PQ_HEIGHT = 180
+    PQ_PHASE_A_HEIGHT = 190
+    PQ_EC_OFF_HEIGHT = 295
     TESTNET = True
     WIF_PREFIX = 178
     ADDRTYPE_P2PKH = 51
@@ -254,6 +260,9 @@ class BitcoinRegtest(BitcoinTestnet):
 
     NET_NAME = "regtest"
     SKIP_POW_CHECK = True
+    PQ_HEIGHT = None  # regtest nodes take -pqheight
+    PQ_PHASE_A_HEIGHT = None
+    PQ_EC_OFF_HEIGHT = None
     SEGWIT_HRP = "rbtco"
     BOLT11_HRP = SEGWIT_HRP
     GENESIS = "1d58cac6acc090fa7089c03657b2368f6eb16dfc588f577de01394ae9ce75ab3"
